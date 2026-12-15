@@ -24,6 +24,18 @@ function fmt(n: number): string {
   return n.toFixed(1).replace(/\.0$/, "");
 }
 
+function wrapLabel(name: string): string[] {
+  if (name.includes(" & ")) {
+    return name.replace(" & ", " &\n").split("\n");
+  }
+  if (name.length > 13 && name.includes(" ")) {
+    const words = name.split(" ");
+    const mid = Math.ceil(words.length / 2);
+    return [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
+  }
+  return [name];
+}
+
 export function WheelChart({
   areas,
   selectedAreaId,
@@ -39,7 +51,7 @@ export function WheelChart({
   const gap = 2.0;
 
   return (
-    <svg viewBox="0 0 430 430" className="w-full max-w-[410px] h-auto select-none">
+    <svg viewBox="-26 -6 482 442" className="w-full max-w-[440px] h-auto select-none">
       {[2, 4, 6, 8, 10].map((level) => (
         <circle
           key={level}
@@ -80,7 +92,7 @@ export function WheelChart({
         const mid = (i + 0.5) * step;
         const [lx, ly] = polarToXY(cx, cy, maxR + 30, mid);
         const anchor = Math.abs(lx - cx) < 18 ? "middle" : lx > cx ? "start" : "end";
-        const lines = a.name.replace(" & ", " &\n").split("\n");
+        const lines = wrapLabel(a.name);
         const dy0 = lines.length > 1 ? -5 : 0;
 
         return (

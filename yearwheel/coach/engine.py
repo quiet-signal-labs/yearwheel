@@ -22,7 +22,13 @@ from yearwheel.brain.router import BrainRouter
 from yearwheel.coach.schemas import CoachTurnOutput, parse_coach_output
 from yearwheel.config import local_today
 from yearwheel.home import REPO_ROOT
-from yearwheel.services import goal_service, insights_service, planner_service, wheel_service
+from yearwheel.services import (
+    goal_service,
+    insights_service,
+    planner_service,
+    proposal_service,
+    wheel_service,
+)
 from yearwheel.storage.db import Database
 from yearwheel.storage.repositories import areas as areas_repo
 from yearwheel.storage.repositories import coach as coach_repo
@@ -58,6 +64,8 @@ class ExecutedActionSummary:
     uncompleted_tasks: list[str]
     added_tasks: list[str]
     grace_pass_applied: bool
+    applied_proposals: list[str]
+    dismissed_proposals: list[str]
 
 
 @dataclass(frozen=True)
@@ -123,6 +131,15 @@ def _build_context_snapshot(conn: sqlite3.Connection, ref_today: date) -> str:
         for c in insights.correlations:
             lines.append(f"- {c.text}")
 
+    pending_proposals = coach_repo.list_proposals(conn, status="pending", limit=5)
+    if pending_proposals:
+        lines.append("")
+        lines.append(
+            "Pending Proposals (use exact integer proposal_id in approve_proposal_ids or dismiss_proposal_ids if user confirms/rejects verbally):"
+        )
+        for p in pending_proposals:
+            lines.append(f"- [proposal_id={p.id}] ({p.kind}) {p.summary}")
+
     return "\n".join(lines)
 
 
@@ -173,11 +190,29 @@ def _execute_safe_daily_actions(
         except ValueError:
             grace_applied = False
 
+    applied_proposals: list[str] = []
+    for pid in output.actions.approve_proposal_ids:
+        try:
+            resolved = proposal_service.apply_proposal(conn, pid, today=ref_today)
+            applied_proposals.append(resolved.summary)
+        except ValueError:
+            continue
+
+    dismissed_proposals: list[str] = []
+    for pid in output.actions.dismiss_proposal_ids:
+        try:
+            resolved = proposal_service.dismiss_proposal(conn, pid)
+            dismissed_proposals.append(resolved.summary)
+        except ValueError:
+            continue
+
     return ExecutedActionSummary(
         completed_tasks=completed,
         uncompleted_tasks=uncompleted,
         added_tasks=added,
         grace_pass_applied=grace_applied,
+        applied_proposals=applied_proposals,
+        dismissed_proposals=dismissed_proposals,
     )
 
 
@@ -217,7 +252,8 @@ class CoachEngine:
                 role="user",
                 content=user_text,
             )
-            recent = coach_repo.list_messages(conn, limit=14)
+            transcript_limit = 40 if effective_mode == "onboarding" else 20
+            recent = coach_repo.list_messages(conn, limit=transcript_limit)
             context_block = _build_context_snapshot(conn, ref_today)
             tone_key = profile.coach_tone
 

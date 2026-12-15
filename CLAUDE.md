@@ -21,7 +21,7 @@ Before asking the user anything, check:
 2. **Verify AI Subscription (Zero API Bill):**
    - Yearwheel runs on the user's existing **Claude Pro/Max (`claude login`)**, **ChatGPT Plus/Pro (`codex login`)**, or **Gemini CLI (`gemini`)** subscription—no API key required locally.
    - If none are signed in yet, help them sign into whichever one they already pay for (or note they can paste an API key inside **Settings**).
-3. **Launch:** Tell the user to run `.venv/bin/yearwheel start` in their terminal and open the private `http://127.0.0.1:7420/#token=...` link it prints.
+3. **Launch:** Recommend running `.venv/bin/yearwheel service install` so Yearwheel starts silently in the background at login (macOS `launchd` / Linux `systemd`) with no open terminal tab needed—or `.venv/bin/yearwheel start` for foreground mode. Tell the user to open the private `http://127.0.0.1:7420/#token=...` link it prints.
 4. **First 5 Minutes Inside the App:**
    - Open the **Coach** tab—Yearwheel automatically detects they are a brand-new user and walks them through a calm WOOP onboarding interview.
    - Optional: Open **Settings → Telegram & Voice Memos** to paste a `@BotFather` token and tap the one-time pairing link (zero webhooks or ngrok needed).

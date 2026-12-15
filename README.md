@@ -8,6 +8,10 @@
 
 Built by **Quiet Signal Labs** · MIT Licensed
 
+<br />
+
+<img src="docs/screenshots/wheel-of-life.jpg" alt="Yearwheel — 11-Area Wheel of Life, Life Area Cabinet, and 12-Month Fulfillment Trajectory" width="900" />
+
 </div>
 
 ---
@@ -30,6 +34,30 @@ Most Wheel of Life tools stop at a static spider chart. **Yearwheel** connects t
   12-Month Fulfillment Trajectory (0 → 110)  +  Shareable Progress Card PNG
 ```
 
+## Inside the App
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Daily Lined-Paper Planner</strong><br />
+      <em>Today's Lever, flexible streaks, weekly targets, and Monthly Grace Passes.</em><br /><br />
+      <img src="docs/screenshots/daily-planner.jpg" alt="Yearwheel Daily Lined-Paper Planner" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>Unified AI Life Coach</strong><br />
+      <em>One calm conversation for onboarding, daily check-ins, and approval cards.</em><br /><br />
+      <img src="docs/screenshots/coach.png" alt="Yearwheel Unified AI Life Coach" />
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <strong>Zero-<code>.env</code> Settings & OS Keychain</strong><br />
+      <em>Auto-detects Claude Code, Codex, and Gemini subscriptions ($0 API bill), guided Telegram pairing, local TTS voice memos, and 1-click MCP setup.</em><br /><br />
+      <img src="docs/screenshots/settings.jpg" alt="Yearwheel Settings and OS Keychain Secrets" />
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## Try the 5-Second Demo (No Setup Needed)
@@ -37,7 +65,7 @@ Most Wheel of Life tools stop at a static spider chart. **Yearwheel** connects t
 Preview a fictional 6-month journey on an isolated temporary SQLite database (nothing touches your real files):
 
 ```bash
-git clone https://github.com/QuietSignalLabs/yearwheel.git
+git clone https://github.com/quiet-signal-labs/yearwheel.git
 cd yearwheel
 uv venv --python 3.12 && uv pip install -e .
 cd frontend && npm install && npm run build && cd ..
@@ -56,9 +84,13 @@ The repository's [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md) turn your
 
 ### Or Start Manually
 ```bash
+# Run silently in the background at login (recommended — no open terminal needed)
+.venv/bin/yearwheel service install
+
+# Or run in the foreground in a terminal tab
 .venv/bin/yearwheel start
 ```
-Open the private `http://127.0.0.1:7420/#token=...` link it prints, click **Coach**, and Yearwheel automatically recognizes you as a new user and guides you through a calm WOOP onboarding interview.
+Open the private `http://127.0.0.1:7420/#token=...` link it prints (on macOS, you can even choose **Safari → File → Add to Dock** to pin Yearwheel like a native app), click **Coach**, and Yearwheel automatically recognizes you as a new user and guides you through a calm WOOP onboarding interview.
 
 ---
 
@@ -116,7 +148,12 @@ Then ask your agent *"How is my Wheel of Life trending?"* or *"Check off my morn
 
 | Command | What it does |
 |---|---|
-| `yearwheel start` | Start the local authenticated dashboard, Telegram polling loop, and check-in scheduler |
+| `yearwheel service install` | Install & start Yearwheel silently in the background at login (macOS `launchd` / Linux `systemd`) |
+| `yearwheel service status` | Check background service status, PID, URL, and log file path |
+| `yearwheel service restart` | Restart the background service after an update |
+| `yearwheel service open` | Open your private authenticated dashboard URL in the browser |
+| `yearwheel service uninstall` | Stop and remove the OS background service |
+| `yearwheel start` | Run the local authenticated dashboard, Telegram polling loop, and scheduler in the foreground |
 | `yearwheel demo` | Boot an isolated fictional 6-month preview database |
 | `yearwheel doctor` | Verify Python, SQLite, built UI bundle, and installed subscription CLIs |
 | `yearwheel connect [--remove]` | Add (or remove) Yearwheel MCP in Claude Desktop, Claude Code, Codex, and Antigravity |

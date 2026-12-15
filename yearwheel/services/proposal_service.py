@@ -35,6 +35,29 @@ def _quarter_due_date(d: date) -> str:
     return date(d.year, q_end_month, last_day).isoformat()
 
 
+def _build_area_lookup(active_areas: list[areas_repo.LifeAreaRecord]) -> dict[str, str]:
+    """Map exact slugs, underscore/case variants, and display names -> canonical area_id."""
+    lookup: dict[str, str] = {}
+    for a in active_areas:
+        lookup[a.id] = a.id
+        lookup[a.id.lower()] = a.id
+        lookup[a.id.replace("-", "_").lower()] = a.id
+        lookup[a.name.strip().lower()] = a.id
+    return lookup
+
+
+def _resolve_area_id(raw: str | None, lookup: dict[str, str]) -> str | None:
+    if not raw:
+        return None
+    cleaned = raw.strip()
+    return (
+        lookup.get(cleaned)
+        or lookup.get(cleaned.lower())
+        or lookup.get(cleaned.lower().replace(" ", "-"))
+        or lookup.get(cleaned.lower().replace("_", "-"))
+    )
+
+
 def apply_proposal(
     conn: sqlite3.Connection,
     proposal_id: int,
@@ -52,13 +75,14 @@ def apply_proposal(
     ref_today = today or local_today(profile.timezone)
     q_label = quarter_label_for(ref_today)
     active_areas = areas_repo.list_life_areas(conn)
-    valid_area_ids = {a.id for a in active_areas}
+    area_lookup = _build_area_lookup(active_areas)
 
     if proposal.kind == "onboarding_plan":
         plan = OnboardingPlanPayload.model_validate(proposal.payload)
         scores: dict[str, float] = {a.id: 5.0 for a in active_areas}
-        for aid, val in plan.scores.items():
-            if aid in valid_area_ids:
+        for raw_aid, val in plan.scores.items():
+            aid = _resolve_area_id(raw_aid, area_lookup)
+            if aid is not None:
                 scores[aid] = wheel_service.validate_score(val)
 
         wheel_repo.create_snapshot(
@@ -71,8 +95,9 @@ def apply_proposal(
             reflection_note="Baseline set during WOOP Onboarding Interview.",
         )
 
-        for aid, statement in plan.visions.items():
-            if aid in valid_area_ids and statement.strip():
+        for raw_aid, statement in plan.visions.items():
+            aid = _resolve_area_id(raw_aid, area_lookup)
+            if aid is not None and statement.strip():
                 areas_repo.upsert_vision(
                     conn,
                     area_id=aid,
@@ -80,14 +105,22 @@ def apply_proposal(
                     statement=statement,
                 )
 
-        valid_spots = [aid for aid in plan.spotlights if aid in valid_area_ids][
-            :MAX_SPOTLIGHT_AREAS
-        ]
+        valid_spots: list[str] = []
+        for raw_aid in plan.spotlights:
+            aid = _resolve_area_id(raw_aid, area_lookup)
+            if aid is not None and aid not in valid_spots:
+                valid_spots.append(aid)
+        valid_spots = valid_spots[:MAX_SPOTLIGHT_AREAS]
         if valid_spots:
             wheel_repo.set_spotlights(conn, q_label, valid_spots)
 
         due_date = _quarter_due_date(ref_today)
         for idx, g in enumerate(plan.goals):
+            resolved_goal_areas = [
+                aid
+                for raw_aid in g.area_ids
+                if (aid := _resolve_area_id(raw_aid, area_lookup)) is not None
+            ]
             goals_repo.create_goal(
                 conn,
                 quarter_label=q_label,
@@ -95,7 +128,7 @@ def apply_proposal(
                 title=g.title,
                 obstacle=g.obstacle,
                 if_then_plan=g.if_then_plan,
-                area_ids=[aid for aid in g.area_ids if aid in valid_area_ids],
+                area_ids=resolved_goal_areas,
                 milestones=g.milestones,
                 sort_order=idx + 1,
             )
@@ -107,7 +140,7 @@ def apply_proposal(
                 section=r.section,
                 cadence=r.cadence,
                 weekly_target=r.weekly_target,
-                area_id=r.area_id if r.area_id in valid_area_ids else None,
+                area_id=_resolve_area_id(r.area_id, area_lookup),
                 sort_order=idx + 1,
             )
 
@@ -124,8 +157,9 @@ def apply_proposal(
         existing_snaps = wheel_repo.list_snapshots(conn)
         latest_scores = existing_snaps[-1].scores if existing_snaps else {}
         merged: dict[str, float] = {a.id: latest_scores.get(a.id, 5.0) for a in active_areas}
-        for aid, val in upd.scores.items():
-            if aid in valid_area_ids:
+        for raw_aid, val in upd.scores.items():
+            aid = _resolve_area_id(raw_aid, area_lookup)
+            if aid is not None:
                 merged[aid] = wheel_service.validate_score(val)
 
         challenge_start = date.fromisoformat(profile.challenge_start)
@@ -158,6 +192,11 @@ def apply_proposal(
             if updated is None:
                 raise ValueError(f"Goal {g_upd.goal_id} not found.")
         elif g_upd.title:
+            resolved_goal_areas = [
+                aid
+                for raw_aid in g_upd.area_ids
+                if (aid := _resolve_area_id(raw_aid, area_lookup)) is not None
+            ]
             goals_repo.create_goal(
                 conn,
                 quarter_label=q_label,
@@ -165,7 +204,7 @@ def apply_proposal(
                 title=g_upd.title,
                 obstacle=g_upd.obstacle or "",
                 if_then_plan=g_upd.if_then_plan or "",
-                area_ids=[aid for aid in g_upd.area_ids if aid in valid_area_ids],
+                area_ids=resolved_goal_areas,
                 milestones=g_upd.milestones,
             )
         else:
@@ -179,7 +218,7 @@ def apply_proposal(
             section=r_upd.section,
             cadence=r_upd.cadence,
             weekly_target=r_upd.weekly_target,
-            area_id=r_upd.area_id if r_upd.area_id in valid_area_ids else None,
+            area_id=_resolve_area_id(r_upd.area_id, area_lookup),
         )
         planner_service.materialize_routines_for_date(conn, ref_today)
 

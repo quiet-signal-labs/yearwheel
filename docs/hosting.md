@@ -17,7 +17,7 @@ If you want **24/7 always-on Telegram check-ins and voice memos** even when your
 
 ## Option 2: Docker Compose (VPS / Home Server / Mac Mini)
 ```bash
-git clone https://github.com/QuietSignalLabs/yearwheel.git
+git clone https://github.com/quiet-signal-labs/yearwheel.git
 cd yearwheel
 docker compose up -d --build
 ```

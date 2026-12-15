@@ -39,61 +39,67 @@ DEFAULT_LIFE_AREAS: tuple[DefaultLifeArea, ...] = (
     DefaultLifeArea(
         "health-fitness",
         "Health & Fitness",
-        "Physical vitality, movement, sleep, and nutrition.",
+        "Your body, strength, sleep, nutrition, and consistent movement.",
         1,
     ),
     DefaultLifeArea(
         "family-friends",
         "Family & Friends",
-        "Depth and consistency of your closest relationships.",
+        "The depth, warmth, and regularity of your closest relationships.",
         2,
     ),
     DefaultLifeArea(
         "love-romance",
         "Love & Romance",
-        "Intimacy, partnership, and intentional romantic connection.",
+        "Romantic connection, intimacy, partnership, or intentional dating.",
         3,
     ),
     DefaultLifeArea(
         "fun-recreation",
         "Fun & Recreation",
-        "Play, travel, hobbies, and restorative offline time.",
+        "Play, travel, hobbies, and restorative offline time purely for joy.",
         4,
     ),
     DefaultLifeArea(
         "spirituality",
         "Spirituality",
-        "Stillness, reflection, mindfulness, and inner grounding.",
+        "Inner grounding, stillness, gratitude, meditation, faith, or quiet reflection.",
         5,
     ),
     DefaultLifeArea(
-        "energetics", "Energetics", "Daily energy, mood, lightness, and emotional buoyancy.", 6
+        "energetics",
+        "Energetics",
+        "Your daily physical and emotional vibe: how charged, clear-headed, and light you feel.",
+        6,
     ),
     DefaultLifeArea(
         "self-worth",
         "Self-Worth",
-        "Self-respect, confidence, and keeping small promises to yourself.",
+        "Self-respect, confidence, and keeping the small promises you make to yourself.",
         7,
     ),
     DefaultLifeArea(
         "physical-environment",
         "Physical Environment",
-        "Home, workspace, and the physical spaces that shape focus.",
+        "Your home, workspace, and surroundings—whether your spaces calm you or drain you.",
         8,
     ),
     DefaultLifeArea(
-        "career", "Career", "Craft, autonomy, momentum, and meaningful professional growth.", 9
+        "career",
+        "Career",
+        "Your craft, autonomy, forward momentum, and meaningful professional growth.",
+        9,
     ),
     DefaultLifeArea(
         "finance-wealth",
         "Finance & Wealth",
-        "Financial peace of mind, runway, and long-term asset building.",
+        "Financial peace of mind, debt clarity, runway, and long-term asset building.",
         10,
     ),
     DefaultLifeArea(
         "contribution-purpose",
         "Contribution & Purpose",
-        "Teaching, creating, and giving back beyond yourself.",
+        "Teaching, mentoring, creating, and leaving people better off beyond your own goals.",
         11,
     ),
 )

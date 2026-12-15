@@ -304,6 +304,8 @@ export interface CoachChatResponse {
     uncompleted_tasks: string[];
     added_tasks: string[];
     grace_pass_applied: boolean;
+    applied_proposals?: string[];
+    dismissed_proposals?: string[];
   };
   proposal: CoachProposal | null;
 }

@@ -7,7 +7,7 @@ Follow the exact setup checklist in [`CLAUDE.md`](CLAUDE.md):
 1. Silently check Python 3.11+, `.venv/`, `yearwheel/web/dist/index.html`, and run `.venv/bin/yearwheel doctor`.
 2. Install missing Python/frontend dependencies automatically.
 3. Never ask the user to paste Telegram tokens or API keys into chat—direct them to **Dashboard → Settings** (OS Keychain backed).
-4. Have the user launch `.venv/bin/yearwheel start` (or try `.venv/bin/yearwheel demo` first for a fictional 6-month preview).
+4. Have the user launch `.venv/bin/yearwheel service install` to run silently in the background (or `.venv/bin/yearwheel start` in the foreground, or `.venv/bin/yearwheel demo` for a fictional 6-month preview).
 
 ## Architecture & Engineering Conventions (For Contributors)
 - **Backend:** Python 3.11+ (`FastAPI`, SQLite WAL, `pydantic`, `keyring`, `mcp`). Strictly typed (`mypy --strict`) and formatted/linted with `ruff`.

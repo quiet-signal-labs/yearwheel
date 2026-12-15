@@ -11,7 +11,7 @@ from pathlib import Path
 import typer
 import uvicorn
 
-from yearwheel import __version__
+from yearwheel import __version__, service_manager
 from yearwheel.api.app import WEB_DIST_DIR, create_app
 from yearwheel.config import DEFAULT_HOST, DEFAULT_PORT
 from yearwheel.home import db_path_for, resolve_home
@@ -27,6 +27,12 @@ app = typer.Typer(
     help="Local-first, evidence-backed 1-Year Life Fulfillment & AI Coaching app.",
     no_args_is_help=True,
 )
+service_app = typer.Typer(
+    name="service",
+    help="Run Yearwheel silently in the background at login (macOS launchd / Linux systemd).",
+    no_args_is_help=True,
+)
+app.add_typer(service_app, name="service")
 
 
 @app.command()
@@ -157,6 +163,93 @@ def export(
         typer.echo(f"Exported Yearwheel backup to {output}")
     else:
         typer.echo(blob)
+
+
+@service_app.command("install")
+def service_install(
+    host: str = typer.Option(DEFAULT_HOST, help="Bind host (defaults to loopback 127.0.0.1)."),
+    port: int = typer.Option(DEFAULT_PORT, help="Port to serve the local dashboard on."),
+    home: Path | None = typer.Option(None, help="Override YEARWHEEL_HOME directory."),
+    open_browser: bool = typer.Option(
+        True, "--open/--no-open", help="Open your private dashboard in the browser."
+    ),
+) -> None:
+    """Install and start Yearwheel as a background service (no open terminal needed)."""
+    try:
+        status = service_manager.install_service(home=home, host=host, port=port)
+    except RuntimeError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"✓ Yearwheel background service installed ({status.platform}).")
+    typer.echo(f"Status:    {status.detail}")
+    typer.echo(f"Dashboard: {status.private_url}")
+    if status.service_path:
+        typer.echo(f"Service:   {status.service_path}")
+    typer.echo(f"Logs:      {status.log_path}")
+    if open_browser:
+        webbrowser.open(status.private_url)
+
+
+@service_app.command("status")
+def service_status(
+    host: str = typer.Option(DEFAULT_HOST, help="Bind host."),
+    port: int = typer.Option(DEFAULT_PORT, help="Port."),
+    home: Path | None = typer.Option(None, help="Override YEARWHEEL_HOME directory."),
+) -> None:
+    """Show whether Yearwheel is running in the background and print its URL + log path."""
+    status = service_manager.get_service_status(home=home, host=host, port=port)
+    typer.echo(f"Platform:  {status.platform}")
+    typer.echo(f"Installed: {'yes' if status.installed else 'no'}")
+    typer.echo(f"Running:   {'yes' if status.running else 'no'}")
+    if status.pid is not None:
+        typer.echo(f"PID:       {status.pid}")
+    typer.echo(f"Status:    {status.detail}")
+    typer.echo(f"Dashboard: {status.private_url}")
+    if status.service_path:
+        typer.echo(f"Service:   {status.service_path}")
+    typer.echo(f"Logs:      {status.log_path}")
+
+
+@service_app.command("restart")
+def service_restart(
+    host: str = typer.Option(DEFAULT_HOST, help="Bind host."),
+    port: int = typer.Option(DEFAULT_PORT, help="Port."),
+    home: Path | None = typer.Option(None, help="Override YEARWHEEL_HOME directory."),
+) -> None:
+    """Restart the installed Yearwheel background service."""
+    try:
+        status = service_manager.restart_service(home=home, host=host, port=port)
+    except RuntimeError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"✓ Restarted Yearwheel service. {status.detail}")
+    typer.echo(f"Dashboard: {status.private_url}")
+
+
+@service_app.command("open")
+def service_open(
+    host: str = typer.Option(DEFAULT_HOST, help="Bind host."),
+    port: int = typer.Option(DEFAULT_PORT, help="Port."),
+    home: Path | None = typer.Option(None, help="Override YEARWHEEL_HOME directory."),
+) -> None:
+    """Open the private authenticated Yearwheel dashboard URL in your browser."""
+    status = service_manager.get_service_status(home=home, host=host, port=port)
+    typer.echo(f"Opening {status.private_url}")
+    webbrowser.open(status.private_url)
+
+
+@service_app.command("uninstall")
+def service_uninstall(
+    home: Path | None = typer.Option(None, help="Override YEARWHEEL_HOME directory."),
+) -> None:
+    """Stop and remove the Yearwheel OS background service."""
+    try:
+        service_manager.uninstall_service(home=home)
+    except RuntimeError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo("✓ Yearwheel background service stopped and removed.")
 
 
 def main() -> None:

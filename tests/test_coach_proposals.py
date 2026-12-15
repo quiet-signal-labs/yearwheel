@@ -19,6 +19,7 @@ from yearwheel.services import buddy_card_service, goal_service, proposal_servic
 from yearwheel.storage.db import Database
 from yearwheel.storage.migrations import run_migrations
 from yearwheel.storage.repositories import areas as areas_repo
+from yearwheel.storage.repositories import coach as coach_repo
 from yearwheel.storage.repositories import planner as planner_repo
 from yearwheel.storage.repositories import settings as settings_repo
 
@@ -130,6 +131,121 @@ async def test_coach_checks_off_today_task_and_creates_onboarding_proposal(db: D
         assert len(goals) == 1
         assert goals[0].obstacle == "Late afternoon fatigue."
         assert settings_repo.get_profile(conn).onboarding_status == "completed"
+
+
+@pytest.mark.asyncio
+async def test_coach_supports_verbal_proposal_acceptance(db: Database) -> None:
+    today = date(2027, 3, 15)
+    with db.session() as conn:
+        settings_repo.update_profile(conn, brain_provider="scripted")
+
+    draft_turn = json.dumps(
+        {
+            "reply": "Here is your plan — click Apply below or just reply 'apply'.",
+            "actions": {},
+            "proposal": {
+                "kind": "onboarding_plan",
+                "summary": "Save initial 11-area onboarding plan",
+                "payload": {
+                    "scores": {"health-fitness": 4.0, "self-worth": 4.0},
+                    "visions": {"health-fitness": "Move 4x a week."},
+                    "spotlights": ["health-fitness", "self-worth"],
+                    "goals": [
+                        {
+                            "title": "Move consistently",
+                            "area_ids": ["health-fitness"],
+                            "obstacle": "Tired after work.",
+                            "if_then_plan": "If tired at 5pm, walk 10 min.",
+                            "milestones": ["Walk 3x this week"],
+                        }
+                    ],
+                    "routines": [],
+                },
+            },
+        }
+    )
+    approve_turn = json.dumps(
+        {
+            "reply": "Saved! Your Wheel of Life and Q1 goals are live.",
+            "actions": {"approve_proposal_ids": [1]},
+            "proposal": None,
+        }
+    )
+
+    store = SecretStore(backend=MemorySecretBackend(), env={})
+    router = BrainRouter(
+        db,
+        store,
+        providers={
+            "scripted": _ScriptedBrain(
+                [f"```json\n{draft_turn}\n```", f"```json\n{approve_turn}\n```"]
+            )
+        },
+    )
+    engine = CoachEngine(db, router)
+
+    first = await engine.handle_message(user_text="Those fit!", today=today)
+    assert first.proposal is not None
+    assert first.proposal.status == "pending"
+
+    second = await engine.handle_message(user_text="Looks great, apply it.", today=today)
+    assert second.executed.applied_proposals == ["Save initial 11-area onboarding plan"]
+    with db.session() as conn:
+        assert settings_repo.get_profile(conn).onboarding_status == "completed"
+        assert len(goal_service.list_quarter_goals(conn, today=today)) == 1
+
+
+def test_apply_proposal_tolerates_common_llm_payload_quirks(db: Database) -> None:
+    """Real LLMs occasionally emit cadence='weekly', display names, null fields, or 0 targets."""
+    today = date(2027, 4, 1)
+    with db.session() as conn:
+        prop = coach_repo.create_proposal(
+            conn,
+            kind="onboarding_plan",
+            summary="Onboarding with realistic LLM formatting variations",
+            payload={
+                "scores": {"Health & Fitness": "3", "love_romance": 0, "career": 7.5},
+                "visions": {"Health & Fitness": "Train 3x a week", "career": None},
+                "spotlights": ["Health & Fitness", "Love & Romance"],
+                "goals": [
+                    {
+                        "title": "1. Get back to the gym",
+                        "area_id": "Health & Fitness",
+                        "obstacle": None,
+                        "if_then_plan": "If tired, walk 10 min.",
+                        "milestones": [{"title": "Go 3x in week 1"}],
+                    }
+                ],
+                "routines": [
+                    {
+                        "title": "Gym session",
+                        "section": "afternoon",
+                        "cadence": "weekly",
+                        "weekly_target": 0,
+                        "area_id": "Health & Fitness",
+                    },
+                    {
+                        "title": "One small dating step",
+                        "section": "night",
+                        "cadence": "3x_week",
+                        "weekly_target": 3,
+                        "area_id": "Love & Romance",
+                    },
+                ],
+            },
+        )
+        resolved = proposal_service.apply_proposal(conn, prop.id, today=today)
+        assert resolved.status == "applied"
+        overview = wheel_service.get_wheel_overview(conn, today=today)
+        assert "health-fitness" in overview.spotlight_area_ids
+        assert "love-romance" in overview.spotlight_area_ids
+        love = next(a for a in overview.areas if a.id == "love-romance")
+        assert love.current_score == 0.0
+        routines = planner_repo.list_routines(conn)
+        assert len(routines) == 2
+        assert routines[0].section == "midday"
+        assert routines[0].cadence == "weekly_target"
+        assert routines[1].section == "evening"
 
 
 def test_buddy_card_never_leaks_private_vision_or_task_titles(db: Database) -> None:
