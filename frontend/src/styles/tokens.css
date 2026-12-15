@@ -1,0 +1,64 @@
+/* Yearwheel — Tactile Editorial Journal Design System (Light + Dark) */
+
+:root {
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root,
+[data-theme="light"] {
+  --yw-bg: #f6f2e9;
+  --yw-bg-subtle: #ede7d9;
+  --yw-surface: #fffdf8;
+  --yw-surface-2: #f8f4ea;
+  --yw-border: #e4dcc9;
+  --yw-border-strong: #cec3aa;
+  --yw-ink: #1e1b18;
+  --yw-ink-muted: #676056;
+  --yw-ink-faint: #988f82;
+  --yw-accent: #334e88;
+  --yw-accent-hover: #293f70;
+  --yw-accent-soft: rgba(51, 78, 136, 0.11);
+  --yw-accent-fill: rgba(51, 78, 136, 0.85);
+  --yw-maintain-fill: rgba(122, 133, 156, 0.24);
+  --yw-maintain-stroke: rgba(122, 133, 156, 0.42);
+  --yw-terracotta: #c05a3b;
+  --yw-terracotta-soft: rgba(192, 90, 59, 0.11);
+  --yw-sage: #2d7856;
+  --yw-sage-soft: rgba(45, 120, 86, 0.11);
+  --yw-gold-soft: #f5e8c0;
+  --yw-gold-border: #caa952;
+  --yw-rule-line: rgba(154, 141, 118, 0.22);
+  --yw-margin-line: rgba(192, 90, 59, 0.26);
+  --yw-shadow-card: 0 1px 2px rgba(30, 27, 24, 0.03), 0 14px 34px -18px rgba(30, 27, 24, 0.1);
+  --yw-paper-dot: radial-gradient(rgba(30, 27, 24, 0.032) 1px, transparent 0);
+}
+
+[data-theme="dark"] {
+  --yw-bg: #141210;
+  --yw-bg-subtle: #1b1814;
+  --yw-surface: #1e1b17;
+  --yw-surface-2: #25211c;
+  --yw-border: #322d25;
+  --yw-border-strong: #494135;
+  --yw-ink: #f2ece0;
+  --yw-ink-muted: #a59b8c;
+  --yw-ink-faint: #6f675b;
+  --yw-accent: #86a2e8;
+  --yw-accent-hover: #9ab2ee;
+  --yw-accent-soft: rgba(134, 162, 232, 0.16);
+  --yw-accent-fill: rgba(134, 162, 232, 0.82);
+  --yw-maintain-fill: rgba(165, 155, 140, 0.18);
+  --yw-maintain-stroke: rgba(165, 155, 140, 0.34);
+  --yw-terracotta: #e48564;
+  --yw-terracotta-soft: rgba(228, 133, 100, 0.15);
+  --yw-sage: #6cc79b;
+  --yw-sage-soft: rgba(108, 199, 155, 0.14);
+  --yw-gold-soft: rgba(214, 174, 82, 0.18);
+  --yw-gold-border: #d6ae52;
+  --yw-rule-line: rgba(242, 236, 224, 0.08);
+  --yw-margin-line: rgba(228, 133, 100, 0.24);
+  --yw-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+  --yw-paper-dot: radial-gradient(rgba(242, 236, 224, 0.025) 1px, transparent 0);
+}

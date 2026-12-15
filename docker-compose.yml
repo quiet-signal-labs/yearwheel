@@ -1,0 +1,18 @@
+services:
+  yearwheel:
+    build: .
+    ports:
+      - "127.0.0.1:7420:7420"
+    volumes:
+      - yearwheel_data:/data
+    environment:
+      YEARWHEEL_HOME: /data
+      # Set your preferred cloud API key + Telegram token in .env (never commit .env!)
+      YEARWHEEL_TELEGRAM_TOKEN: ${YEARWHEEL_TELEGRAM_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    restart: unless-stopped
+
+volumes:
+  yearwheel_data:

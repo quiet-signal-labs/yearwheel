@@ -1,0 +1,21 @@
+# Optional 1-Click Render Blueprint for 24/7 Always-On Telegram Check-Ins
+services:
+  - type: web
+    name: yearwheel
+    runtime: docker
+    plan: starter
+    disk:
+      name: yearwheel-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: YEARWHEEL_HOME
+        value: /data
+      - key: YEARWHEEL_TELEGRAM_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

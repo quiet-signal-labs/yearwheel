@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--yw-bg);
+  background-image: var(--yw-paper-dot);
+  background-size: 20px 20px;
+  color: var(--yw-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+.yw-serif {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+.yw-personal {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+.yw-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.yw-mono {
+  font-family: var(--font-mono);
+}
+
+.yw-card {
+  background: var(--yw-surface);
+  border: 1px solid var(--yw-border);
+  border-radius: 18px;
+  box-shadow: var(--yw-shadow-card);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.yw-card-soft {
+  background: var(--yw-surface-2);
+  border: 1px solid var(--yw-border);
+  border-radius: 14px;
+}
+
+.yw-notebook {
+  position: relative;
+}
+
+.yw-notebook::before {
+  content: "";
+  position: absolute;
+  left: 44px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--yw-margin-line);
+  pointer-events: none;
+}
+
+.yw-ruled {
+  border-bottom: 1px solid var(--yw-rule-line);
+}
+
+.yw-task-done {
+  text-decoration: line-through;
+  opacity: 0.48;
+}
